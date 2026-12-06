@@ -1,0 +1,46 @@
+name: Build Locket Gold IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Check Xcode project
+        run: |
+          xcodebuild -list \
+            -project extracted/LocketGold/LocketGold.xcodeproj
+
+      - name: Build iOS App
+        run: |
+          xcodebuild \
+            -project extracted/LocketGold/LocketGold.xcodeproj \
+            -scheme LocketGold \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir Payload
+          APP=$(find build/Build/Products/Release-iphoneos \
+            -maxdepth 1 -name "*.app" -print -quit)
+          cp -R "$APP" Payload/
+          zip -r LocketGold.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocketGold-IPA
+          path: LocketGold.ipa
+          retention-days: 7
